@@ -1,26 +1,403 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ============================================================
+   D'Madrugada — Light cartoon "Sicán" design system
+   Brand: #0074FF (electric blue) · #FFBE00 (amber) · white
+   Flat color-blocking, blue linework, sticker cards.
+
+   CONTRAST RULES (measured, WCAG 2.2 — do not violate):
+     blue      / white = 4.25  → borders, icons, LARGE text only (>=24px)
+     blue-ink  / white = 6.66  → ALL normal-size blue text
+     blue-deep / white = 5.82  → blue blocks carrying white text
+     amber     / white = 1.66  → NEVER text. Fill only, always with ink on top.
+     white     / wa    = 1.98  → WhatsApp button uses ink text, never white.
+     ink       / wa    = 8.32  ✓
+   ============================================================ */
+@theme {
+  --color-paper: #ffffff; /* main canvas */
+  --color-cream: #fff7e6; /* warm alt sections */
+  --color-sky: #e9f2ff; /* soft blue alt sections */
+
+  --color-blue: #0074ff; /* BRAND primary — linework, borders, icons, large text */
+  --color-blue-deep: #005fd6; /* blue blocks that carry white text */
+  --color-blue-ink: #0a57c2; /* normal-size blue text on white */
+
+  --color-amber: #ffbe00; /* BRAND secondary — FILL ONLY, never text */
+  --color-amber-soft: #ffd24d;
+
+  --color-ink: #0e2033; /* body text — warm navy, not pure black */
+  --color-muted: #5c6b82; /* secondary text (5.41 on white ✓) */
+
+  --color-night: #072142; /* footer / deep-night blocks */
+  --color-hair: #dce7f5; /* soft dividers / hairlines */
+  --color-wa: #25d366; /* WhatsApp green — pair with ink text only */
+  --color-danger: #c81e1e; /* required-group error state */
+
+  /* Touch targets: 44px minimum (Apple HIG), 48px for primary CTAs.
+     WCAG 2.2 SC 2.5.8 floor is 24px — we deliberately exceed it. */
+  --size-touch: 2.75rem; /* 44px */
+  --size-cta: 3rem; /* 48px */
 }
 
+/* next/font variables must be wired via `@theme inline` (values are injected
+   on <html> at runtime — plain @theme would snapshot them empty at build) */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-fredoka);
+  --font-body: var(--font-nunito);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  color-scheme: light;
+}
+
+html {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-nunito), system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+/* iOS Safari zooms the page when focusing an input whose computed font-size
+   is under 16px. Fixing the font size is the accessible solution —
+   `maximum-scale=1` would block pinch-zoom and violate WCAG. */
+input,
+select,
+textarea {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* ---- Cartoon "sticker" primitives (in @layer components so Tailwind
+   utilities like `rounded-*` / `border-0` can still override them) ---- */
+@layer components {
+  .sticker {
+    background: var(--color-paper);
+    border: 3px solid var(--color-blue);
+    border-radius: 1.5rem;
+    box-shadow: 5px 6px 0 0 var(--color-blue-ink);
+  }
+  .sticker-hover {
+    transition:
+      transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 0.25s ease;
+  }
+  /* hover only on devices with a real pointer — on touch the tilt would
+     "stick" after the tap until the next touch elsewhere */
+  @media (hover: hover) {
+    .sticker-hover:hover {
+      transform: translate(-1px, -1px) rotate(-1deg);
+      box-shadow: 2px 3px 0 0 var(--color-blue-ink);
+    }
+  }
+  .badge-amber {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: var(--color-amber);
+    color: var(--color-ink); /* never anything lighter — see contrast rules */
+    border-radius: 999px;
+    font-weight: 700;
+    padding: 0.15rem 0.6rem;
+  }
+
+  /* Product sheet positioning.
+     Scoped to [open] on purpose: the UA hides a closed <dialog> with
+     `display: none`, and any display utility (sm:flex) would override it,
+     leaving an invisible full-viewport element swallowing every click. That
+     bug is invisible on mobile, where the sm: variant never applies. */
+  .sheet-dialog[open] {
+    display: block;
+  }
+  @media (min-width: 640px) {
+    .sheet-dialog[open] {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+  }
+  @media (min-width: 1024px) {
+    .sheet-dialog[open] {
+      align-items: center;
+    }
+  }
+
+  /* Bottom sheets stay anchored to the bottom edge at every width — unlike the
+     product sheet, which becomes a centred modal on desktop. Same [open]
+     scoping so a closed dialog keeps the UA's display:none. */
+  .bottom-sheet[open] {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  /* Full-screen modal sheet.
+     Written in plain CSS rather than two Tailwind arbitrary values: `h-[100vh]`
+     and `h-[100dvh]` are separate classes, and which one wins depends on their
+     order in the generated stylesheet, not on the class attribute. Here the
+     cascade does what it looks like it does — dvh overrides vh where supported.
+     `lvh` is deliberately not used: it puts the footer under Safari's toolbar. */
+  .sheet-shell {
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100vh;
+    max-height: 100dvh;
+  }
+
+  @media (min-width: 640px) {
+    .sheet-shell {
+      height: auto;
+      max-height: 90dvh;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .sheet-shell {
+      max-height: 85dvh;
+    }
+  }
+}
+
+/* ---- Keyframes ---- */
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes floatSoft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+@keyframes sheetUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes toastOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.94);
+  }
+}
+/* Drains the toast's lifetime bar; duration matches DISMISS_MS in Toast.tsx. */
+@keyframes toastProgress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+/* ---- Order-success celebration ---- */
+/* Duration and delay are set inline per piece (deterministic fixture data, so
+   server and client render the same sky). */
+@keyframes confettiFall {
+  from {
+    transform: translate3d(0, -12vh, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(4vw, 112vh, 0) rotate(680deg);
+  }
+}
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+/* Stroke-draw for the success check: the path is ~30 units long. */
+@keyframes drawCheck {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-confetti {
+  animation: confettiFall linear infinite;
+}
+.animate-scale-in {
+  opacity: 0;
+  animation: scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+.animate-rise {
+  opacity: 0;
+  animation: riseIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.draw-check {
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+  animation: drawCheck 0.45s ease-out forwards;
+}
+
+.pop {
+  opacity: 0;
+  animation: pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+.animate-float-soft {
+  animation: floatSoft 4s ease-in-out infinite;
+}
+.animate-twinkle {
+  animation: twinkle 3s ease-in-out infinite;
+}
+.animate-fade-in {
+  animation: fadeIn 0.25s ease-out;
+}
+.animate-sheet-up {
+  animation: sheetUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* Above `lg` the product sheet is a centred modal, and sliding one up from the
+   bottom edge of the screen reads as broken rather than as a transition. */
+@media (min-width: 1024px) {
+  .animate-sheet-up {
+    animation: fadeIn 0.2s ease-out;
+  }
+}
+
+/* Bottom sheets always rise from the bottom edge, at every width — that motion
+   is what tells the user where the panel came from and how to dismiss it. */
+.animate-slide-up {
+  animation: sheetUp 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Toasts drop in from the top edge they are anchored to, with a smooth
+   ease-out (no overshoot — motion should feel calm, not playful). The exit
+   duration matches EXIT_MS in Toast.tsx. */
+.animate-toast-in {
+  animation: toastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.animate-toast-out {
+  animation: toastOut 0.28s ease-in forwards;
+}
+.animate-toast-progress {
+  animation: toastProgress 2s linear forwards;
+}
+/* plays when the user taps "Agregar" with a required group unresolved */
+.animate-nudge {
+  animation: nudge 0.3s ease-in-out;
+}
+
+/* hide scrollbars on horizontal pill rails (still scrollable) */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* on-brand text selection */
+::selection {
+  background: var(--color-amber);
+  color: var(--color-ink);
+}
+
+/* visible keyboard focus on every interactive element (no forced radius —
+   the outline follows each element's own border-radius, e.g. pill buttons).
+   Blue at 4.25:1 clears the 3:1 bar for UI components. */
+:where(a, button, [role="button"], [tabindex], input, select, textarea):focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 3px;
+}
+
+/* Body scroll lock for modal sheets. `overflow: hidden` alone is not reliable
+   on iOS Safari — the JS helper also pins the body with position: fixed. */
+html[data-scroll-locked="true"] {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* respect reduced motion everywhere */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .pop,
+  [data-animate] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }

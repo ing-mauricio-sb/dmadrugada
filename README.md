@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# D'Madrugada
 
-## Getting Started
+Web de pedidos para **D'Madrugada**, delivery nocturno en Chiclayo, Perú
+(9:00 PM – 4:30 AM).
 
-First, run the development server:
+**El menú es la home**: al entrar se pide, sin scroll de marketing previo.
+
+## Stack
+
+Next.js 16 (App Router) · React · TypeScript strict · Tailwind CSS v4 · Zod
+
+## Comandos
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev         # http://localhost:3000
+npm run typecheck   # tsc --noEmit
+npm run lint        # eslint .
+npm run test        # node --test sobre lib/**/*.test.ts
+npm run check       # typecheck + lint + test + build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Reglas del proyecto
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Dos que conviene saber antes de tocar código:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **El monto se calcula siempre en el servidor.** El cliente envía qué producto
+  y qué opciones, nunca precios. `lib/order/compute.ts` los recalcula desde el
+  catálogo y está marcado `server-only`.
+- **El dinero son céntimos enteros**, nunca floats de soles. Se formatea solo al
+  renderizar.
 
-## Learn More
+El detalle completo —incluidas las trampas de Safari/iOS y las reglas de
+contraste medidas— está en [`CLAUDE.md`](./CLAUDE.md).
 
-To learn more about Next.js, take a look at the following resources:
+## Estado
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Proyecto en desarrollo. No hay persistencia todavía: el pedido se calcula y se
+envía por WhatsApp. El catálogo, las zonas de reparto y los datos del aviso de
+privacidad están marcados `[confirmar]` y deben reemplazarse por los reales
+antes de publicar el sitio.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Creado por [Mauricio Soto](https://mauriciosoto.vercel.app/).
