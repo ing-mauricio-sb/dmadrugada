@@ -5,6 +5,7 @@ import { restaurantJsonLd } from "@/lib/seo";
 import { CartProvider } from "@/lib/cart/store";
 import { AuthProvider } from "@/lib/auth/store";
 import { ToastProvider } from "@/components/ui/Toast";
+import { VoiceProvider } from "@/components/voice/VoiceProvider";
 import "./globals.css";
 
 const fredoka = Fredoka({
@@ -73,9 +74,13 @@ export default function RootLayout({
             so the provider has to exist above it. */}
         {/* Auth sits between the two: it announces through toasts, while the
             cart never needs to know who is signed in. */}
+        {/* Voice sits inside the cart: its tools operate the same store the
+            buttons do, and it announces through the same toasts. */}
         <ToastProvider>
           <AuthProvider>
-            <CartProvider>{children}</CartProvider>
+            <CartProvider>
+              <VoiceProvider>{children}</VoiceProvider>
+            </CartProvider>
           </AuthProvider>
         </ToastProvider>
         <script

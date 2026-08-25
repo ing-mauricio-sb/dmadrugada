@@ -188,9 +188,10 @@ export function CheckoutScreen() {
   // Totals and the submit control appear twice — mobile sticky footer and
   // desktop summary card — but only one copy is visible per breakpoint (the
   // same CSS swap as CartBar/CartPanel), so the logic stays in one place.
-  function renderTotals() {
+  // Same variant contract as renderSubmit: two copies, one id each.
+  function renderTotals(variant: "mobile" | "desktop") {
     return (
-      <dl className="space-y-1 text-sm">
+      <dl id={`checkout-total-${variant}`} className="space-y-1 text-sm">
         <div className="flex justify-between">
           <dt className="text-muted">Subtotal</dt>
           <dd className="font-bold">{formatPrice(subtotal)}</dd>
@@ -211,7 +212,11 @@ export function CheckoutScreen() {
     );
   }
 
-  function renderSubmit() {
+  // `variant` exists for the voice assistant: the control renders twice (one
+  // copy per breakpoint), so a single id would be invalid HTML and
+  // querySelector could land on the hidden copy. The highlight resolver picks
+  // the visible candidate between -mobile and -desktop.
+  function renderSubmit(variant: "mobile" | "desktop") {
     return (
       <>
         {serverError && (
@@ -222,6 +227,7 @@ export function CheckoutScreen() {
 
         {policy === null || policy.canSubmit ? (
           <button
+            id={`checkout-submit-${variant}`}
             type="button"
             onClick={submit}
             disabled={submitting}
@@ -478,16 +484,16 @@ export function CheckoutScreen() {
               })}
             </ul>
             <div className="space-y-3 border-t-2 border-hair p-5">
-              {renderTotals()}
-              {renderSubmit()}
+              {renderTotals("desktop")}
+              {renderSubmit("desktop")}
             </div>
           </div>
         </aside>
       </div>
 
       <div className="sticky bottom-0 mt-auto border-t-2 border-hair bg-paper px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
-        <div className="mb-2">{renderTotals()}</div>
-        {renderSubmit()}
+        <div className="mb-2">{renderTotals("mobile")}</div>
+        {renderSubmit("mobile")}
       </div>
     </div>
   );

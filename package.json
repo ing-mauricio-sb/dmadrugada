@@ -9,9 +9,13 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --conditions=react-server --test \"lib/**/*.test.ts\"",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run build"
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "voice:agent": "tsx scripts/elevenlabs-agent.ts",
+    "voice:tools": "tsx scripts/elevenlabs-agent.ts --print",
+    "voice:digest": "tsx scripts/update-menu-digest.ts"
   },
   "dependencies": {
+    "@elevenlabs/react": "^1.12.0",
     "next": "16.2.11",
     "react": "19.2.8",
     "react-dom": "19.2.8",

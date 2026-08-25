@@ -355,6 +355,41 @@ textarea {
   animation: nudge 0.3s ease-in-out;
 }
 
+/* ---- Voice assistant highlight ---- */
+/* Painted via a data attribute, never inline styles or Tailwind classes —
+   those would fight React's className on re-render. The static outline is the
+   accessible baseline: the global reduced-motion rule below kills the pulse,
+   but the ring stays visible. `--color-blue` measures 4.25:1, enough for UI
+   components (≥3:1). */
+[data-voice-highlight] {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 4px;
+  border-radius: inherit;
+  animation: voicePulse 1.6s ease-in-out 3;
+}
+@keyframes voicePulse {
+  0%,
+  100% {
+    outline-color: var(--color-blue);
+  }
+  50% {
+    outline-color: var(--color-amber);
+  }
+}
+
+/* The voice FAB sits above the routes' own bottom bars. Pages with a bottom
+   bar raise it via --fab-lift so it never covers the CTA. Scoped below `lg`:
+   :has() matches DOM presence, and both bars stay in the DOM on desktop —
+   merely display:none — where no lift is needed. */
+@media (max-width: 1023.98px) {
+  body:has(#cart-bar) {
+    --fab-lift: 5.5rem;
+  }
+  body:has(#checkout-submit-mobile) {
+    --fab-lift: 11.5rem;
+  }
+}
+
 /* hide scrollbars on horizontal pill rails (still scrollable) */
 @utility no-scrollbar {
   scrollbar-width: none;

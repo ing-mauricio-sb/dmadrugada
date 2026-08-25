@@ -77,6 +77,7 @@ export function ContextBar() {
           {/* A button, not static text: the schedule differs per city and the
               list grows as the business expands. */}
           <button
+            id="hours-info"
             ref={hoursButtonRef}
             type="button"
             onClick={() => setHoursOpen(true)}

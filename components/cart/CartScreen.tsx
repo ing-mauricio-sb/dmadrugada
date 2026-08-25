@@ -174,15 +174,18 @@ export function CartScreen() {
       </BottomSheet>
 
       <ul className="space-y-3 px-4">
-        {lines.map((line) => {
+        {lines.map((line, i) => {
           const product = productById(line.productId);
           const options = product
             ? describeSelections(product, line.selections)
             : "";
 
           return (
+            // data-cart-index is 1-based: it is the "posición" the voice
+            // assistant speaks and receives in change_cart_line.
             <li
               key={line.key}
+              data-cart-index={i + 1}
               className="rounded-2xl border-2 border-hair bg-paper p-3"
             >
               <div className="flex items-start gap-3">
@@ -279,6 +282,7 @@ export function CartScreen() {
               guessing — a wrong guess would flip the button after hydration. */}
           {policy === null || policy.canSubmit ? (
             <Link
+              id="cart-continue"
               href="/checkout"
               className="flex h-12 items-center justify-center rounded-full bg-blue-deep font-extrabold text-paper"
             >

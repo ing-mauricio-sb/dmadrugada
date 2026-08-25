@@ -39,9 +39,12 @@ export function ProductCard({ product, onOpen, onQuickAdd, inCart }: Props) {
     ? `Agregar ${product.name}: elegir opciones`
     : `Agregar ${product.name} al pedido`;
 
+  // data-product-id makes the card addressable by the voice assistant's
+  // highlight resolver — on BOTH returns: "is the chaufa available?" must be
+  // able to point at a sold-out card too.
   if (soldOut) {
     return (
-      <div className={`${CARD_SHELL} opacity-50`}>
+      <div data-product-id={product.id} className={`${CARD_SHELL} opacity-50`}>
         <ProductImage
           product={product}
           className="size-20 shrink-0"
@@ -69,7 +72,7 @@ export function ProductCard({ product, onOpen, onQuickAdd, inCart }: Props) {
   }
 
   return (
-    <div className={CARD_SHELL}>
+    <div data-product-id={product.id} className={CARD_SHELL}>
       <ProductImage
         product={product}
         className="size-20 shrink-0"

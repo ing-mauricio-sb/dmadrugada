@@ -4,9 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 
-/** Detection is advisory only — it changes guidance text, never behaviour. */
-const IN_APP_BROWSER =
-  /(Instagram|FBAN|FBAV|TikTok|BytedanceWebview|musical_ly)/i;
+import { IN_APP_BROWSER_RE } from "@/lib/webview";
 
 const noopSubscribe = () => () => {};
 
@@ -69,9 +67,10 @@ export function OrderConfirmation({
   // A browser-only value that never changes after load. useSyncExternalStore
   // gives the server a defined snapshot (false), so there is no hydration
   // mismatch and no cascading render from a mount effect.
+  // Detection is advisory here — it changes guidance text, never behaviour.
   const inAppBrowser = useSyncExternalStore(
     noopSubscribe,
-    () => IN_APP_BROWSER.test(navigator.userAgent),
+    () => IN_APP_BROWSER_RE.test(navigator.userAgent),
     () => false,
   );
 
@@ -170,6 +169,7 @@ export function OrderConfirmation({
 
           {waUrl ? (
             <a
+              id="wa-handoff"
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"

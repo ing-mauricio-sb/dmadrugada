@@ -17,6 +17,9 @@ npm run typecheck   # tsc --noEmit
 npm run lint        # eslint .  (next build YA NO lintea en Next 16)
 npm run test        # node --test sobre lib/**/*.test.ts
 npm run check       # typecheck + lint + test + build
+npm run voice:agent # crea/actualiza el agente ElevenLabs + sus 7 tools (--dev: llamadas de 3 min)
+npm run voice:tools # imprime el JSON de tools + prompt sin tocar nada
+npm run voice:digest# regenera el snapshot de la carta tras cambiar el catálogo
 ```
 
 ## Reglas que te van a morder
@@ -63,6 +66,42 @@ productos. Hay tests de regresión para esto.
 **Next 16:** `params` y `searchParams` son promesas (`await`). `next lint` no
 existe. `themeColor` y `viewportFit` van en el export `viewport`, no en `metadata`.
 
+## Asistente de voz (ElevenLabs Agents)
+
+La spec completa vive en `../nuevo/docs/` (docs 04, 05, 08). Reglas que muerden:
+
+**El puente imperativo es sagrado.** El SDK registra client tools UNA vez, pero
+`setQty`/`remove` del store cambian de identidad con `lines`. Por eso el SDK
+solo recibe envoltorios estables `(args) => invoke(name, args)` y `VoiceProvider`
+reinscribe handlers frescos con un `useEffect` SIN deps. "Simplificar" pasando
+callbacks directo al SDK resucita el bug de closures rancios (doc 11, riesgo #6).
+
+**`cart-adapter.ts` no calcula dinero.** Todo importe sale de
+`unitPrice`/`lineTotal`/`cartSubtotal` de `pricing.ts` y solo se FORMATEA con
+`speakPrice`. Al modelo nunca le llegan dígitos: solo campos `_hablado`.
+
+**No existe tool de confirmar pedido** — y `schemas.test.ts` lo hace cumplir.
+La acción terminal del agente es resaltar `boton_confirmar`.
+
+**El LLM nunca manda selectores CSS.** Solo el enum de `TARGETS` (targets.ts);
+los ids parametrizados se validan contra el catálogo Y pasan por `CSS.escape`.
+
+**Cambiar un precio del catálogo rompe `npm test`** hasta correr
+`npm run voice:digest` (snapshot anti-deriva) y `npm run voice:agent`
+(actualiza el prompt del agente vivo). Eso es deliberado.
+
+**El dialecto JSON-schema de ElevenLabs es restringido** (422 en
+`additionalProperties` y `maxItems`, verificado en vivo): solo viajan las claves
+del allowlist en `schemas.ts`; la validación estricta la hace Zod en el handler.
+
+**Consentimiento ANTES del primer `getUserMedia`** (Ley 29733, dato biométrico).
+No se graba audio. Cambiar el texto del panel exige subir `CONSENT_VERSION`.
+
+**Secretos**: `ELEVENLABS_API_KEY` solo en `.env.local` (server + scripts),
+jamás `NEXT_PUBLIC_`. `VOICE_ENABLED=false` es el kill switch (503 → el FAB
+avisa "voz no disponible"). En webviews de Instagram/TikTok el FAB muestra
+fallback, nunca falla mudo (`lib/webview.ts`).
+
 ## Estructura
 
 | Ruta | Dueño |
@@ -72,6 +111,11 @@ existe. `themeColor` y `viewportFit` van en el export `viewport`, no en `metadat
 | `lib/auth/` | Cuenta demo (Context + localStorage, fixtures en `demo.ts` — sin BD aún) |
 | `lib/order/` | Esquemas Zod, cálculo server-side, mensaje de WhatsApp |
 | `lib/payments/` | `PaymentProvider` + adaptadores sin credenciales |
+| `lib/voice/` | Asistente de voz: targets, bridge, handlers, cart-adapter, prompt, schemas |
+| `lib/voice/adapters/elevenlabs.ts` | ÚNICO archivo que importa `@elevenlabs/*` (corte de portabilidad) |
+| `components/voice/` | VoiceProvider (orquestación), FAB, consentimiento, transcripción |
+| `app/api/voice/session/` | Signed URL + saludo contextual + variables dinámicas |
+| `scripts/` | `elevenlabs-agent.ts` (agente+tools vía API), `update-menu-digest.ts` |
 | `lib/hours.ts` | Horario que cruza medianoche + política de local cerrado |
 | `lib/zones.ts` | Zonas de Chiclayo y tarifas |
 

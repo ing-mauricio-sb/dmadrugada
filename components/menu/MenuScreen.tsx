@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Menu, Product } from "@/lib/catalog/types";
 import { useCart } from "@/lib/cart/store";
 import { defaultSelections, validateSelections } from "@/lib/catalog/pricing";
+import { registerUiHooks } from "@/lib/voice/bridge";
 import { CategoryNav } from "./CategoryNav";
 import { ProductCard } from "./ProductCard";
 import { ProductSheet } from "@/components/product/ProductSheet";
@@ -71,6 +72,27 @@ export function MenuScreen({ menu }: { menu: Menu }) {
       return haystack.includes(normalizedQuery);
     });
   }, [categoryById, menu.products, normalizedQuery]);
+
+  // Voice bridge: what only this mounted screen can do — write the search
+  // query through React state and open/close the product sheet. Dependency-
+  // less on purpose: re-registers fresh closures every render and cleans up
+  // on unmount, so the voice layer never holds a stale setQuery. The lint
+  // warning is a false positive — setQuery is stored as a hook, never called
+  // during the effect, so no update chain can start here.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    return registerUiHooks({
+      setMenuQuery: setQuery,
+      getMenuQuery: () => query,
+      openProductSheet: (productId) => {
+        const product = menu.products.find((p) => p.id === productId);
+        if (!product) return false;
+        setOpenProduct(product);
+        return true;
+      },
+      closeProductSheet: () => setOpenProduct(null),
+    });
+  });
 
   function quickAdd(product: Product) {
     const selections = defaultSelections(product);

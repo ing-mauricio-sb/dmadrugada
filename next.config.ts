@@ -19,7 +19,9 @@ const securityHeaders = [
   {
     key: "Permissions-Policy",
     // Geolocation is self: the checkout offers an optional "use my location".
-    value: "camera=(), microphone=(), geolocation=(self), payment=()",
+    // Microphone is self: the voice assistant uses getUserMedia in our own
+    // context (SDK, not an iframe widget) — never open it to third parties.
+    value: "camera=(), microphone=(self), geolocation=(self), payment=()",
   },
 ];
 

@@ -29,7 +29,11 @@ export function CartPanel() {
   const canSubmit = useCanSubmit();
 
   return (
-    <aside aria-label="Resumen de tu pedido" className="hidden lg:block">
+    <aside
+      id="cart-panel"
+      aria-label="Resumen de tu pedido"
+      className="hidden lg:block"
+    >
       {/* Rendered even when empty. If it appeared only once something was in
           the cart, adding the first item would resize the grid and shift the
           whole catalogue sideways.
@@ -65,14 +69,15 @@ export function CartPanel() {
         ) : (
           <>
             <ul className="divide-y-2 divide-hair overflow-y-auto px-5">
-              {lines.map((line) => {
+              {lines.map((line, i) => {
                 const product = productById(line.productId);
                 const name = product?.name ?? "Producto no disponible";
                 const options = product
                   ? describeSelections(product, line.selections)
                   : "";
                 return (
-                  <li key={line.key} className="py-3 text-sm">
+                  // 1-based, same "posición" contract as CartScreen.
+                  <li key={line.key} data-cart-index={i + 1} className="py-3 text-sm">
                     <div className="flex justify-between gap-3">
                       <span className="font-bold text-ink">{name}</span>
                       <span className="shrink-0 font-bold text-ink">
@@ -135,6 +140,7 @@ export function CartPanel() {
                 </span>
               </div>
               <Link
+                id="cart-panel-cta"
                 href="/checkout"
                 className="flex h-12 items-center justify-center rounded-full bg-blue-deep font-extrabold text-paper"
               >
